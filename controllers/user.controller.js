@@ -1,4 +1,5 @@
 import { getDB } from "../config/database.js";
+import PasswordHelper from "../helpers/PasswordHelper.js";
 
 
 export const getAllUsers = async (req, res) => {
@@ -87,7 +88,7 @@ export const getUserById = async (req, res) => {
         const db = getDB();
         const userId = req.params.id;
 
-        // Validation de l'ID
+        // ID validation
         if (!userId || isNaN(userId)) {
             return res.status(400).json({
                 success: false,
@@ -104,7 +105,7 @@ export const getUserById = async (req, res) => {
             });
         }
 
-        // ✅ MANQUANT : Réponse en cas de succès
+  
         res.status(200).json({
             success: true,
             data: rows[0]
@@ -123,27 +124,59 @@ export const getUserById = async (req, res) => {
 export const createUser = async (req, res) =>{
     try {
         const db = getDB();
-        const {firstname, lastname, email, language_id} = req.body;
+        const { username, email, password, bio, date_of_birth, location} = req.body;
 
-        if(!firstname ||!lastname ||!email ||!language_id){
+        if(!username ||!email ||!password ||!bio ||!date_of_birth ||!location){
             return res.status(400).json({
                 success : false,
                 message : "All field are required"
             })
         }
+        //email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid email format"
+            });
+        }
+
+        //password validation
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters long"
+            });
+        }
+        //check user exists
+        const [existingUsers] = await db.execute(
+            "SELECT id FROM users WHERE username = ? OR email = ?",
+            [username, email]
+        );
+
+        if (existingUsers.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Username or email already exists"
+            });
+        }
+
+
+        //hash password
+        const hashedPassword = await PasswordHelper.hashPassword(password);
 
         const [result] = await db.execute(
-            "INSERT INTO users (firstname, lastname, email, language_id) VALUES (?, ?, ?, ?)",
-            [firstname, lastname, email, language_id]
+            // sql query
+            "INSERT INTO users (username, email, bio, date_of_birth, password_hash, location) VALUES (?, ?, ?, ?, ?, ?)",[username, email, bio, date_of_birth, hashedPassword, location]
         );
 
         res.status(201).json({
             success : true,
             message : "User created successfully",
             data : {
-                firstname,
-                lastname,
-                email
+                userID : result.insertId,
+                username : username,
+                email : email
             }
         })
         
@@ -162,11 +195,11 @@ export const updateUser = async (req, res) =>{
     try {
         const db = getDB();
         const userId = req.params.id;
-        const {firstname, lastname, email} = req.body;
+        const {username, email, bio} = req.body;
 
         const [result] = await db.execute(
-            "UPDATE users SET firstname = ?, lastname = ?, email = ? WHERE id = ?",
-            [firstname, lastname,  email, userId]
+            "UPDATE users SET username = ?, email = ?, bio = ? WHERE id = ?",
+            [username,  email, bio, userId]
         );
 
         if(result.affectedRows === 0){

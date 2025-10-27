@@ -2,17 +2,31 @@ import express from 'express';
 import 'dotenv/config';
 import { connectDB } from './config/database.js';
 import userRouter from './routes/user.route.js';
+import postRouter from './routes/post.route.js';
 
 
 const app = express();
 
-
-app.use(express.json());
-app.use(express.urlencoded({extended : true}));
-
 const PORT = process.env.PORT;
 
+app.use((req, res, next) => {
+    console.log('Method:', req.method);
+    console.log('URL:', req.url);
+    console.log('Headers:', req.headers);
+    console.log('Body:', req.body);
+    next();
+});
+
+
+app.use(express.json());
+
+app.use(express.urlencoded({extended : true}));
+
+
+
+
 app.use("/api/v1/users", userRouter);
+app.use("/api/v1/posts", postRouter);
 
 app.get("/", (req, res) => {
     res.send("Welcome to my api");
