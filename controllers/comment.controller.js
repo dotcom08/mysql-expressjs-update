@@ -3,24 +3,80 @@ import { getDB } from "../config/database.js";
 export const getAllComments = async (req, res) => {
     try {
         const db = getDB();
+        
+        // Récupérer les query parameters pour les filtres et le tri
+        const {
+            post_id,
+            user_id,
+            username,
+            post_type,
+            sort_by = 'created_at',
+            sort_order = 'DESC'
+        } = req.query;
 
-        const [rows] = await db.execute(`
+        // Build query
+        let query = `
             SELECT 
                 c.*,
                 u.username,
-                p.post_content as post_content_preview
+                p.post_content as post_content_preview,
+                p.post_type
             FROM comments c
             INNER JOIN users u ON c.user_id = u.id
             INNER JOIN posts p ON c.post_id = p.id
-            ORDER BY c.created_at DESC
-        `);
+            WHERE 1=1
+        `;
+        const queryParams = [];
+
+        // Filter by post_id
+        if (post_id) {
+            query += ' AND c.post_id = ?';
+            queryParams.push(parseInt(post_id));
+        }
+
+        // Filter by user_id
+        if (user_id) {
+            query += ' AND c.user_id = ?';
+            queryParams.push(parseInt(user_id));
+        }
+
+        // Filter by username
+        if (username) {
+            query += ' AND u.username LIKE ?';
+            queryParams.push(`%${username}%`);
+        }
+
+        // Filter by post type
+        if (post_type) {
+            query += ' AND p.post_type = ?';
+            queryParams.push(post_type);
+        }
+
+        // Validation et application sorting
+        const validSortFields = ['created_at', 'updated_at', 'like_count', 'id'];
+        const validSortOrders = ['ASC', 'DESC'];
+        
+        const sortField = validSortFields.includes(sort_by) ? sort_by : 'created_at';
+        const order = validSortOrders.includes(sort_order.toUpperCase()) ? sort_order.toUpperCase() : 'DESC';
+        
+        query += ` ORDER BY c.${sortField} ${order}`;
+
+
+        const [rows] = await db.execute(query, queryParams);
 
         res.status(200).json({
             success: true,
             message: "Comments retrieved successfully",
-            data: rows
+            data: rows,
+            filters: {
+                post_id: post_id || null,
+                user_id: user_id || null,
+                username: username || null,
+                post_type: post_type || null,
+                sort_by: sortField,
+                sort_order: order
+            }
         });
-
 
     } catch (error) {
         console.log("Error during fetching comments:", error.message);
