@@ -20,7 +20,7 @@ export const connectDB = async () => {
       reconnect: true
     });
 
-    // Test de connexion
+    //connect
     const connection = await pool.promise().getConnection();
     console.log('✅ Connected to MySQL database');
     connection.release();

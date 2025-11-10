@@ -4,7 +4,7 @@ export const getAllComments = async (req, res) => {
     try {
         const db = getDB();
         
-        // Récupérer les query parameters pour les filtres et le tri
+       
         const {
             post_id,
             user_id,
@@ -52,7 +52,7 @@ export const getAllComments = async (req, res) => {
             queryParams.push(post_type);
         }
 
-        // Validation et application sorting
+        // Validation and application sorting
         const validSortFields = ['created_at', 'updated_at', 'like_count', 'id'];
         const validSortOrders = ['ASC', 'DESC'];
         
@@ -206,7 +206,7 @@ export const createComment = async (req, res) => {
             });
         }
 
-        // Vérifier si le post existe
+        // check post exist
         const [postExists] = await db.execute(
             'SELECT id FROM posts WHERE id = ?',
             [post_id]
@@ -219,7 +219,7 @@ export const createComment = async (req, res) => {
             });
         }
 
-        // Vérifier si l'utilisateur existe
+        // check user exist
         const [userExists] = await db.execute(
             'SELECT id FROM users WHERE id = ?',
             [user_id]
