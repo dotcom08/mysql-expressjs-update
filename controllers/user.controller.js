@@ -5,84 +5,52 @@ import PasswordHelper from "../helpers/PasswordHelper.js";
 export const getAllUsers = async (req, res) => {
     try {
         const db = getDB();
-        const [rows] = await db.execute('SELECT * FROM users');
+        
+        // Construction de la requête dynamique
+        let query = 'SELECT * FROM users WHERE 1=1';
+        const params = [];
+        
+        // Filter by username 
+        if (req.query.username) {
+            query += ' AND username LIKE ?';
+            params.push(`%${req.query.username}%`);
+        }
+        
+        // Filter by bio 
+        if (req.query.bio) {
+            query += ' AND bio LIKE ?';
+            params.push(`%${req.query.bio}%`);
+        }
+        
+        // Tri
+        const allowedSortFields = ['id', 'username', 'email', 'created_at', 'updated_at', 'last_login_at'];
+        const sortBy = req.query.sort_by && allowedSortFields.includes(req.query.sort_by) 
+            ? req.query.sort_by 
+            : 'created_at';
+        const order = req.query.order === 'asc' ? 'ASC' : 'DESC';
+        
+        query += ` ORDER BY ${sortBy} ${order}`;
+        
+    
+        const [rows] = await db.execute(query, params);
+        
         res.status(200).json({
-            success : true,
-            data : rows
-        })
+            success: true,
+            data: rows
+        });
         
     } catch (error) {
-        console.log("Error during fetching data (users)");
+        console.log("Error during fetching data (users)", error.message);
         res.status(500).json({
-            success : false,
-            message : "Error fetching users",
-            error : error.message
-        })
-        
-        
+            success: false,
+            message: "Error fetching users",
+            error: error.message
+        });
     }
 };
 
-export const getUsersByName = async (req, res) =>{
-    try {
-        const db = getDB();
-        const {name} = req.query;
-
-        if(!name){
-            return res.status(400).json({
-                success : false,
-                message : "Parameter 'name' is required"
-            })
-        }
-
-        const [rows] = await db.execute("SELECT * FROM users WHERE lastname LIKE ?", [`%${name}%`]);
-        res.status(200).json({
-            success : true,
-            count : rows.length,
-            data : rows,
-            message : `Found ${rows.length} users with the name containing "${name}"`
-        })
-        
-    } catch (error) {
-        console.log("Error filtering users by name", error.message);
-        res.status(500).json({
-            success : false,
-            message : "Error filtering users by name",
-            error : error.message
-        })
-    }
-}
 
 
-export const getUsersByEmail = async (req, res) =>{
-    try {
-        const db = getDB();
-        const {email} = req.query;
-
-        if(!email){
-            return res.status(400).json({
-                success : false,
-                message : "Parameter 'email' is required"
-            })
-        }
-
-        const [rows] = await db.execute("SELECT * FROM users WHERE email LIKE ?", [`%${email}%`]);
-        res.status(200).json({
-            success : true,
-            count : rows.length,
-            data : rows,
-            message : `Found ${rows.length} users with the email containing "${email}"`
-        })
-        
-    } catch (error) {
-        console.log("Error filtering users by email", error.message);
-        res.status(500).json({
-            success : false,
-            message : "Error filtering users by email",
-            error : error.message
-        })
-    }
-}
 export const getUserById = async (req, res) => {
     try {
         const db = getDB();

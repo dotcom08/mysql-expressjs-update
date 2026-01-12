@@ -345,7 +345,6 @@ export const updateComment = async (req, res) => {
     }
 }
 
-
 export const deleteComment = async (req, res) => {
     try {
         const db = getDB();

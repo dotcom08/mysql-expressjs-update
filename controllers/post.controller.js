@@ -3,23 +3,64 @@ import { getDB } from "../config/database.js";
 export const getAllPosts = async (req, res) => {
     try {
         const db = getDB();
-        const [rows] = await db.execute('SELECT * FROM posts');
+        
+        // initial query
+        let query = 'SELECT * FROM posts WHERE 1=1';
+        const params = [];
+        
+        // Filter by post type
+        if (req.query.post_type) {
+            const validTypes = ['text', 'image', 'video', 'poll', 'shared'];
+            if (!validTypes.includes(req.query.post_type)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid post_type. Allowed: text, image, video, poll, shared"
+                });
+            }
+            query += ' AND post_type = ?';
+            params.push(req.query.post_type);
+        }
+        
+        // Filter by user id
+        if (req.query.user_id) {
+            if (isNaN(req.query.user_id)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid user_id"
+                });
+            }
+            query += ' AND user_id = ?';
+            params.push(parseInt(req.query.user_id));
+        }
+        
+        // Tri
+        const allowedSortFields = ['id', 'created_at', 'updated_at', 'like_count', 'comment_count', 'view_count', 'share_count'];
+        const sortBy = req.query.sort_by && allowedSortFields.includes(req.query.sort_by) 
+            ? req.query.sort_by 
+            : 'created_at';
+        const order = req.query.order === 'asc' ? 'ASC' : 'DESC';
+        
+        query += ` ORDER BY ${sortBy} ${order}`;
+        
+        // 
+        const [rows] = await db.execute(query, params);
+        
         res.status(200).json({
-            success : true,
-            data : rows
-        })
+            success: true,
+            data: rows,
+            count: rows.length
+        });
         
     } catch (error) {
-        console.log("Error during fetching data (posts)");
+        console.log("Error during fetching data (posts)", error.message);
         res.status(500).json({
-            success : false,
-            message : "Error fetching posts",
-            error : error.message
-        })
-        
-        
+            success: false,
+            message: "Error fetching posts",
+            error: error.message
+        });
     }
 };
+
 
 export const getPostById = async (req, res) => {
 
@@ -127,7 +168,6 @@ export const createPost = async (req, res) => {
         
     }
 };
-
 
 export const editPost = async (req, res) => {
     try {
